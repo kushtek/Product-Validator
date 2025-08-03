@@ -2,7 +2,6 @@
 
 An end-to-end web application that uses AI to automatically validate product images for e-commerce platforms. This project automates the slow, manual process of checking images for quality and compliance, allowing sellers to get their products online faster.
 
-![GIF of the application in action] ## Key Features
 
 * **AI-Powered Validation:** Uses a pre-trained **YOLOv5** model to detect prohibited objects (like people or animals) in product shots.
 * **Asynchronous Processing:** Image analysis is handled in the background by **Celery** and **Redis**, so the user interface remains fast and responsive.
@@ -37,7 +36,7 @@ The project uses a decoupled, service-oriented architecture. The React frontend 
 - Docker & Docker Compose (for containerized setup)
 - Redis
 
-### Instructions
+### Instructions to Deploy
 
 1.  **Clone the repository:**
     ```bash
