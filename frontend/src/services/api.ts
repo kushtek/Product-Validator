@@ -5,7 +5,7 @@ const API_BASE_URL = 'http://localhost:8000/api'
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 120000, // Increased to 2 minutes for ML processing
+  timeout: 120000,
   headers: {
     'Content-Type': 'application/json',
   },

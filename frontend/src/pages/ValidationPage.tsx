@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Card, Upload, Button, Progress, Alert, Row, Col, Tag } from 'antd'
+import { Card, Upload, Button, Progress, Alert, Row, Col, Tag, notification } from 'antd'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Upload as UploadIcon, CheckCircle, XCircle, Clock, FileImage } from 'lucide-react'
 import { validationApi, handleApiError } from '../services/api'
 import { ValidationResult, ValidationStatus } from '../types'
-import toast from 'react-hot-toast'
 
 const { Dragger } = Upload
 
@@ -30,13 +29,22 @@ function ValidationPage() {
       setValidationStatus('completed')
       
       if (result.is_valid) {
-        toast.success('Image validation passed!')
+        notification.success({
+          message: 'Success',
+          description: 'Image validation passed!',
+        })
       } else {
-        toast.error('Image validation failed')
+        notification.error({
+          message: 'Validation Failed',
+          description: 'Image validation failed',
+        })
       }
     } catch (error) {
       const errorMessage = handleApiError(error)
-      toast.error(errorMessage)
+      notification.error({
+        message: 'Error',
+        description: errorMessage,
+      })
       setValidationStatus('error')
     }
   }
@@ -55,13 +63,19 @@ function ValidationPage() {
     beforeUpload: (file: File) => {
       const isImage = file.type.startsWith('image/')
       if (!isImage) {
-        toast.error('Please upload an image file')
+        notification.error({
+          message: 'Invalid File',
+          description: 'Please upload an image file',
+        })
         return false
       }
       
       const isLt10M = file.size / 1024 / 1024 < 10
       if (!isLt10M) {
-        toast.error('Image must be smaller than 10MB')
+        notification.error({
+          message: 'File Too Large',
+          description: 'Image must be smaller than 10MB',
+        })
         return false
       }
       

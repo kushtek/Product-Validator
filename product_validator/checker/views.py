@@ -11,20 +11,9 @@ from .tasks import analyze_image_task
 
 
 class ImageValidationAPIView(APIView):
-    """
-    API endpoint for product image validation using YOLOv5.
-    
-    POST /api/validate-image/
-    - Accepts multipart/form-data with an 'image' field
-    - Returns JSON with validation results
-    """
     parser_classes = [MultiPartParser, FormParser]
     
     def post(self, request, *args, **kwargs):
-        """
-        Handle image upload and validation request.
-        """
-        # Validate the uploaded image
         serializer = ImageUploadSerializer(data=request.data)
         if not serializer.is_valid():
             error_response = {
@@ -37,40 +26,30 @@ class ImageValidationAPIView(APIView):
             return Response(error_response, status=status.HTTP_400_BAD_REQUEST)
         
         try:
-            # Get the uploaded image
             image_file = serializer.validated_data['image']
-            
-            # Generate unique filename
             file_extension = os.path.splitext(image_file.name)[1]
             unique_filename = f"{uuid.uuid4()}{file_extension}"
             
-            # Create uploads directory if it doesn't exist
             uploads_dir = os.path.join(settings.MEDIA_ROOT, 'uploads')
             os.makedirs(uploads_dir, exist_ok=True)
             
-            # Save the uploaded file
             file_path = os.path.join('uploads', unique_filename)
             saved_path = default_storage.save(file_path, image_file)
             full_path = os.path.join(settings.MEDIA_ROOT, saved_path)
             
-            # Try to run analysis with Celery, fallback to direct execution
             try:
-                # Try Celery first
                 task = analyze_image_task.delay(full_path)
-                result = task.get(timeout=120)  # Increased to 2 minutes
+                result = task.get(timeout=120)
             except Exception as celery_error:
-                # Fallback to direct ML service call if Celery/Redis not available
                 print(f"Celery not available, using direct ML service: {celery_error}")
                 try:
                     import sys
                     from pathlib import Path
                     
-                    # Add the project root to Python path
                     project_root = Path(settings.BASE_DIR)
                     if str(project_root) not in sys.path:
                         sys.path.insert(0, str(project_root))
                     
-                    # Import and use the ML service directly
                     from ml_service import analyze_image
                     import time
                     
@@ -88,24 +67,19 @@ class ImageValidationAPIView(APIView):
                         "confidence_scores": {}
                     }
             
-            # Process the result
             try:
-                
-                # Clean up the uploaded file after analysis
                 try:
                     if os.path.exists(full_path):
                         os.remove(full_path)
                 except Exception as cleanup_error:
                     print(f"Warning: Could not clean up file {full_path}: {cleanup_error}")
                 
-                # Return the analysis results
                 if 'error' in result:
                     return Response(result, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
                 else:
                     return Response(result, status=status.HTTP_200_OK)
                     
             except Exception as task_error:
-                # Clean up file on task error
                 try:
                     if os.path.exists(full_path):
                         os.remove(full_path)
@@ -132,9 +106,6 @@ class ImageValidationAPIView(APIView):
             return Response(error_response, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
     def get(self, request, *args, **kwargs):
-        """
-        Handle GET requests - return API documentation.
-        """
         api_info = {
             "endpoint": "/api/validate-image/",
             "method": "POST",
@@ -179,14 +150,7 @@ class ImageValidationAPIView(APIView):
 
 
 class HealthCheckAPIView(APIView):
-    """
-    Simple health check endpoint to verify API is running.
-    """
-    
     def get(self, request, *args, **kwargs):
-        """
-        Return health status of the API.
-        """
         health_info = {
             "status": "healthy",
             "service": "Product Image Validation API",

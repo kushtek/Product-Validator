@@ -3,17 +3,19 @@ import os
 import sys
 from pathlib import Path
 
-# Add YOLOv5 directory to Python path
 yolo_path = Path(__file__).parent / 'yolov5'
 sys.path.insert(0, str(yolo_path))
 
 print("Loading YOLOv5 model...")
 try:
-    # Load the pre-trained YOLOv5 model
-    # This will download the model weights on first run
-    model = torch.hub.load('ultralytics/yolov5', 'yolov5s', pretrained=True)
-    model.eval()  # Set to evaluation mode
-    print("YOLOv5 model loaded successfully.")
+    model = torch.hub.load('ultralytics/yolov5', 'yolov5s', pretrained=True, force_reload=False)
+    model.eval()
+    
+    import numpy as np
+    dummy_img = np.zeros((640, 640, 3), dtype=np.uint8)
+    _ = model(dummy_img)
+    
+    print("YOLOv5 model loaded and warmed up successfully.")
 except Exception as e:
     print(f"Error loading YOLOv5 model: {e}")
     model = None
@@ -44,7 +46,6 @@ def analyze_image(image_path):
             "confidence_scores": {}
         }
     
-    # Check if image file exists
     if not os.path.exists(image_path):
         return {
             "error": "Image path does not exist",
@@ -55,37 +56,26 @@ def analyze_image(image_path):
         }
     
     try:
-        # Run inference on the image
         results = model(image_path)
-        
-        # Extract detection results
-        detections = results.pandas().xyxy[0]  # Get pandas DataFrame
-        
-        # Get detected object names and confidence scores
+        detections = results.pandas().xyxy[0]
         detected_objects = detections['name'].tolist()
         confidence_scores = dict(zip(detections['name'], detections['confidence']))
         
-        # Define validation rules - prohibited objects for product images
         prohibited_objects = [
-            'person',           # No people in product photos
-            'car', 'truck', 'bus', 'motorcycle', 'bicycle',  # No vehicles
-            'traffic light', 'stop sign',  # No traffic signs
-            'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe'  # No animals
+            'person',
+            'car', 'truck', 'bus', 'motorcycle', 'bicycle',
+            'traffic light', 'stop sign',
+            'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe'
         ]
         
-        # Check for prohibited objects
         errors = []
         for obj in detected_objects:
             if obj.lower() in [p.lower() for p in prohibited_objects]:
                 errors.append(obj)
         
-        # Remove duplicates from errors
         errors = list(set(errors))
-        
-        # Determine if image is valid
         is_valid = len(errors) == 0
         
-        # Prepare response
         response = {
             "is_valid": is_valid,
             "detected_objects": detected_objects,
@@ -94,7 +84,6 @@ def analyze_image(image_path):
             "total_detections": len(detected_objects)
         }
         
-        # Add success message if valid
         if is_valid:
             response["message"] = "Image validation passed - suitable for product listing"
         else:
@@ -141,11 +130,9 @@ def test_service():
     """
     print("Testing ML Service...")
     
-    # Test model loading
     model_info = get_model_info()
     print(f"Model Status: {model_info}")
     
-    # Test with a sample image (if available)
     test_results = {
         "model_loaded": not model_info.get("error", True),
         "service_ready": model is not None,
@@ -156,7 +143,6 @@ def test_service():
 
 
 if __name__ == "__main__":
-    # Run tests when script is executed directly
     print("=" * 50)
     print("YOLOv5 ML Service Test")
     print("=" * 50)

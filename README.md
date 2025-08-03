@@ -1,209 +1,110 @@
 # Product Image Validation System
 
-An intelligent, end-to-end solution that automates product image validation for e-commerce platforms using advanced computer vision and machine learning technologies.
+An end-to-end web application that uses AI to automatically validate product images for e-commerce platforms. This project automates the slow, manual process of checking images for quality and compliance, allowing sellers to get their products online faster.
 
-## Overview
+![GIF of the application in action] ## Key Features
 
-E-commerce platforms face significant challenges in onboarding new sellers due to manual product validation processes. This system eliminates bottlenecks by automatically analyzing product images to ensure they meet platform standards, dramatically reducing onboarding time and improving seller experience.
+* **AI-Powered Validation:** Uses a pre-trained **YOLOv5** model to detect prohibited objects (like people or animals) in product shots.
+* **Asynchronous Processing:** Image analysis is handled in the background by **Celery** and **Redis**, so the user interface remains fast and responsive.
+* **REST API Backend:** A robust API built with **Django REST Framework** to handle file uploads and serve validation results as JSON.
+* **Interactive Frontend:** A clean user interface built with **React** and **TypeScript** for uploading images and clearly visualizing the results.
+* **Containerized for Deployment:** The entire application is containerized with **Docker**, making it easy to deploy and scale.
 
-## Problem Statement
+## Tech Stack
 
-Traditional e-commerce platforms require manual review of product images before listing, leading to:
-- Lengthy seller onboarding processes
-- Inconsistent validation standards
-- High operational costs
-- Poor seller experience
-- Scalability limitations
+* **Backend:** Python, Django, Django REST Framework, Celery, Redis
+* **Machine Learning:** PyTorch, YOLOv5
+* **Frontend:** React, TypeScript, Tailwind CSS
+* **Infrastructure:** Docker, Docker Compose
 
-## Solution
+## Architecture Overview
 
-Our AI-powered validation system provides:
-- **Automated Quality Control**: Real-time image analysis using YOLOv5 object detection
-- **Instant Feedback**: Sub-second processing with immediate validation results
-- **Scalable Architecture**: Handle thousands of concurrent validations
-- **Consistent Standards**: Eliminate human bias and ensure uniform quality
-- **Seamless Integration**: RESTful API design for easy platform integration
-
-## Key Features
-
-- **Advanced Object Detection**: Powered by YOLOv5 for accurate image analysis
-- **Real-time Processing**: Lightning-fast validation with sub-second response times
-- **Comprehensive Validation**: Detects prohibited content, inappropriate objects, and quality issues
-- **Modern Web Interface**: Intuitive React-based dashboard for monitoring and management
-- **Robust API**: Well-documented REST endpoints for seamless integration
-- **Production Ready**: Docker containerization and scalable deployment architecture
-- **Monitoring & Analytics**: Built-in system health monitoring and validation metrics
-
-## Technology Stack
-
-**Backend**
-- Django REST Framework
-- Python 3.12
-- PyTorch & YOLOv5
-- Celery for async processing
-- Redis for caching and queuing
-
-**Frontend**
-- React 18 with TypeScript
-- Tailwind CSS for styling
-- Framer Motion for animations
-- Ant Design components
-- Vite for build optimization
-
-**Infrastructure**
-- Docker & Docker Compose
-- RESTful API architecture
-- CORS-enabled for cross-origin requests
-- Comprehensive error handling
-
-## Architecture
+The project uses a decoupled, service-oriented architecture. The React frontend communicates with a Django REST API, which offloads the heavy AI processing to a Celery worker queue.
 
 ```
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   React Frontend │    │   Django API     │    │   ML Service    │
-│                 │◄──►│                  │◄──►│                 │
-│ • Image Upload  │    │ • Validation API │    │ • YOLOv5 Model  │
-│ • Results View  │    │ • File Handling  │    │ • Object Detection│
-│ • Dashboard     │    │ • Error Handling │    │ • Rule Engine   │
-└─────────────────┘    └──────────────────┘    └─────────────────┘
+[React Frontend] <--- (HTTP API Request) ---> [Django Backend]
+                                                  |
+                                                  | (Task Queue)
+                                                  V
+                                             [Celery Worker with YOLOv5]
 ```
 
-## Quick Start
+## Local Setup
 
 ### Prerequisites
 - Python 3.8+
 - Node.js 18+
-- Docker (optional)
+- Docker & Docker Compose (for containerized setup)
+- Redis
 
-### Backend Setup
-```bash
-cd product_validator
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver
-```
+### Instructions
 
-### Frontend Setup
-```bash
-cd frontend
-npm install
-npm run dev
-```
+1.  **Clone the repository:**
+    ```bash
+    git clone [https://github.com/your-username/product-validator.git](https://github.com/your-username/product-validator.git)
+    cd product-validator
+    ```
 
-### Docker Deployment
-```bash
-docker-compose up --build
-```
+2.  **Run the Backend:**
+    ```bash
+    # Navigate to the backend directory
+    cd product_validator
+    
+    # Create and activate a virtual environment
+    python -m venv venv
+    source venv/bin/activate # or .\venv\Scripts\activate on Windows
+    
+    # Install dependencies
+    pip install -r requirements.txt
+    
+    # Run the Django server
+    python manage.py runserver
+    ```
+    *In a separate terminal, you'll need to start the Celery worker:*
+    ```bash
+    celery -A config worker --loglevel=info
+    ```
 
-## API Endpoints
+3.  **Run the Frontend:**
+    ```bash
+    # Navigate to the frontend directory
+    cd frontend
+    
+    # Install dependencies
+    npm install
+    
+    # Run the development server
+    npm run dev
+    ```
 
-### Image Validation
-```http
-POST /api/validate-image/
-Content-Type: multipart/form-data
+4.  **Run with Docker (Easiest Method):**
+    ```bash
+    docker-compose up --build
+    ```
+    This will build and run the frontend, backend, and Redis services automatically.
 
-{
-  "image": <file>
-}
-```
+## API Endpoint
 
-**Response:**
+The primary API endpoint for validation.
+
+#### `POST /api/validate-image/`
+
+Accepts `multipart/form-data` with an `image` file.
+
+**Success Response (`200 OK`):**
 ```json
 {
-  "is_valid": true,
-  "detected_objects": ["handbag", "shoe"],
-  "errors": [],
-  "confidence_scores": {"handbag": 0.85, "shoe": 0.92},
-  "processing_time": 0.154,
-  "message": "Image validation passed"
+    "is_valid": true,
+    "detected_objects": ["handbag", "shoe"],
+    "errors": []
 }
 ```
 
-### System Health
-```http
-GET /api/health/
-```
-
-**Response:**
+**Error Response (`200 OK`):**
 ```json
 {
-  "status": "healthy",
-  "service": "Product Image Validation API",
-  "version": "1.0.0"
+    "is_valid": false,
+    "detected_objects": ["handbag", "person"],
+    "errors": ["person"]
 }
 ```
-
-## Validation Rules
-
-The system automatically detects and flags:
-- **People**: No human subjects in product images
-- **Vehicles**: Cars, trucks, motorcycles, bicycles
-- **Animals**: Pets and wildlife
-- **Inappropriate Content**: Traffic signs, adult content
-- **Quality Issues**: Blurry, dark, or low-quality images
-
-## Project Structure
-
-```
-├── product_validator/          # Django backend
-│   ├── config/                # Django configuration
-│   ├── checker/               # Main validation app
-│   ├── ml_service.py          # YOLOv5 integration
-│   └── requirements.txt       # Python dependencies
-├── frontend/                  # React frontend
-│   ├── src/
-│   │   ├── components/        # Reusable UI components
-│   │   ├── pages/            # Application pages
-│   │   ├── services/         # API integration
-│   │   └── types/            # TypeScript definitions
-│   └── package.json          # Node.js dependencies
-├── docker-compose.yml         # Container orchestration
-└── README.md                 # Project documentation
-```
-
-## Performance
-
-- **Processing Speed**: < 200ms average validation time
-- **Throughput**: 1000+ concurrent validations
-- **Accuracy**: 95%+ object detection accuracy
-- **Uptime**: 99.9% system availability
-- **Scalability**: Horizontal scaling with load balancers
-
-## Development
-
-### Running Tests
-```bash
-# Backend tests
-cd product_validator
-python manage.py test
-
-# Frontend tests
-cd frontend
-npm test
-```
-
-### Code Quality
-- ESLint and Prettier for code formatting
-- Django best practices and security
-- TypeScript for type safety
-- Comprehensive error handling
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Implement your changes
-4. Add tests for new functionality
-5. Submit a pull request
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Support
-
-For technical support or questions about implementation, please open an issue in the GitHub repository.
-
----
-
-**Built for modern e-commerce platforms seeking to automate and scale their seller onboarding processes.**
